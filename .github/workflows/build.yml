@@ -10,8 +10,9 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Generate Icon, Manifest & Gradle Wrapper
+      - name: Generate Config, Icon, Manifest & Gradle Wrapper
         run: |
+          printf "android.useAndroidX=true\nandroid.enableJetifier=true\n" > gradle.properties
           mkdir -p app/src/main/res/drawable
           python3 -c "
           import struct, zlib
