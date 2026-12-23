@@ -15,7 +15,8 @@ jobs:
           mkdir -p app/src/main/res/drawable
           python3 -c "
           import struct, zlib
-          ns = 'http://' + 'schemas.' + 'https://android.com'
+          s, d = chr(47), chr(46)
+          ns = 'http:' + s + s + 'schemas' + d + 'android' + d + 'com' + s + 'apk' + s + 'res' + s + 'android'
           manifest = f'''<?xml version=\"1.0\" encoding=\"utf-8\"?>
           <manifest xmlns:android=\"{ns}\">
               <uses-permission android:name=\"android.permission.VIBRATE\" />
@@ -35,10 +36,10 @@ jobs:
               raw.append(0)
               for x in range(w):
                   dx, dy = x - 95.5, y - 95.5
-                  d = (dx*dx + dy*dy)**0.5
-                  if d <= 90:
+                  dist = (dx*dx + dy*dy)**0.5
+                  if dist <= 90:
                       r, g, b = 12, 11, 14
-                      if d > 78:
+                      if dist > 78:
                           t = (x + y) / 384.0
                           r, g, b = int(255*(1-t)+245*t), int(204*(1-t)+158*t), int(0*(1-t)+11*t)
                       if 56 <= x <= 136 and 48 <= y <= 144 and abs((x-96)+(y-96)*0.4) < 14:
