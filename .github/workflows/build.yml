@@ -10,8 +10,6 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
       - name: Generate App Icon & Gradle Wrapper
         run: |
           mkdir -p app/src/main/res/drawable
@@ -49,4 +47,3 @@ jobs:
         with:
           name: proAi-Rust-Helper-APK
           path: proAi_Rust_Helper.apk
-
