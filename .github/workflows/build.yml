@@ -10,11 +10,25 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Generate App Icon & Gradle Wrapper
+      - name: Generate Icon, Manifest & Gradle Wrapper
         run: |
           mkdir -p app/src/main/res/drawable
           python3 -c "
           import struct, zlib
+          ns = 'http://' + 'schemas.' + 'https://android.com'
+          manifest = f'''<?xml version=\"1.0\" encoding=\"utf-8\"?>
+          <manifest xmlns:android=\"{ns}\">
+              <uses-permission android:name=\"android.permission.VIBRATE\" />
+              <application android:allowBackup=\"true\" android:icon=\"@drawable/ic_launcher\" android:label=\"proAi Rust Helper\" android:theme=\"@android:style/Theme.NoTitleBar\">
+                  <activity android:name=\".MainActivity\" android:exported=\"true\" android:screenOrientation=\"portrait\">
+                      <intent-filter>
+                          <action android:name=\"android.intent.action.MAIN\" />
+                          <category android:name=\"android.intent.category.LAUNCHER\" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>'''
+          open('app/src/main/AndroidManifest.xml', 'w').write(manifest)
           w, h = 192, 192
           raw = bytearray()
           for y in range(h):
