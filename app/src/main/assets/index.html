@@ -1,1 +1,343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>proAi Rust Helper</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  body {
+    background: #080706; color: #FFFBEB; padding-bottom: 86px; overflow-x: hidden; min-height: 100vh;
+  }
+
+  .bg-canvas {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+    background: radial-gradient(circle at 15% 15%, rgba(255, 204, 0, 0.14), transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(234, 88, 12, 0.16), transparent 50%),
+                #080706;
+  }
+  .bg-hex {
+    position: absolute; inset: -40px; opacity: 0.22;
+    background-image: radial-gradient(rgba(255, 204, 0, 0.35) 1px, transparent 1px),
+                      radial-gradient(rgba(249, 115, 22, 0.25) 1px, transparent 1px);
+    background-size: 36px 36px;
+    background-position: 0 0, 18px 18px;
+    animation: driftBg 18s linear infinite;
+  }
+  .bg-orb {
+    position: absolute; width: 280px; height: 280px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,204,0,0.22), rgba(234,88,12,0.08), transparent 70%);
+    bottom: 60px; right: -60px; filter: blur(18px);
+    animation: pulseOrb 7s ease-in-out infinite alternate;
+  }
+  .rust-gear {
+    position: absolute; bottom: 88px; left: -38px; width: 170px; height: 170px;
+    opacity: 0.09; animation: spinGear 36s linear infinite;
+  }
+  @keyframes driftBg { 0% { transform: translateY(0); } 100% { transform: translateY(36px); } }
+  @keyframes pulseOrb { 0% { transform: scale(0.9) translate(0, 0); opacity: 0.65; } 100% { transform: scale(1.25) translate(-30px, -25px); opacity: 1; } }
+  @keyframes spinGear { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(12, 10, 9, 0.82); backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 204, 0, 0.28); padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: linear-gradient(135deg, #FFCC00, #EA580C); color: #080706;
+    font-weight: 900; font-size: 16px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 16px rgba(255, 204, 0, 0.35);
+  }
+  .b-title { font-size: 17px; font-weight: 900; letter-spacing: 0.3px; background: linear-gradient(90deg, #FFCC00, #FB923C); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .b-sub { font-size: 10px; color: #A8A29E; font-weight: 700; letter-spacing: 0.8px; }
+  .pill-badge {
+    font-size: 10px; font-weight: 800; color: #FFCC00; padding: 5px 10px;
+    border-radius: 20px; background: rgba(255, 204, 0, 0.12); border: 1px solid rgba(255, 204, 0, 0.35);
+  }
+
+  .container { padding: 14px; }
+  .page { display: none; animation: fadeIn 0.22s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card {
+    background: linear-gradient(165deg, rgba(28, 24, 21, 0.88), rgba(15, 13, 12, 0.92));
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 204, 0, 0.24); border-radius: 18px;
+    padding: 15px; margin-bottom: 13px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .stitle {
+    font-size: 11.5px; font-weight: 800; color: #FFCC00; text-transform: uppercase;
+    letter-spacing: 0.8px; margin-bottom: 11px; display: flex; align-items: center; gap: 6px;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .target-btn {
+    background: linear-gradient(145deg, #191614, #12100E);
+    border: 1px solid rgba(255, 204, 0, 0.22); border-radius: 14px;
+    padding: 11px 10px; color: #FFFBEB; text-align: left; font-size: 13px; font-weight: 800;
+    transition: transform 0.1s, border-color 0.15s;
+  }
+  .target-btn:active { transform: scale(0.96); border-color: #FFCC00; background: rgba(255, 204, 0, 0.18); }
+  .target-btn span { display: block; font-size: 10.5px; color: #A8A29E; font-weight: 600; margin-top: 3px; }
+</style>
+</head>
+<style>
+  .btn {
+    width: 100%; padding: 13px; border-radius: 14px; border: 1px solid rgba(255, 204, 0, 0.38);
+    background: rgba(255, 204, 0, 0.12); color: #FFFBEB; font-size: 13.5px; font-weight: 800;
+    transition: transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn.gold {
+    background: linear-gradient(135deg, #FFCC00, #EA580C); color: #080706; border: none;
+    box-shadow: 0 4px 16px rgba(234, 88, 12, 0.35);
+  }
+  .btn.warn { border-color: rgba(244, 63, 94, 0.45); background: rgba(244, 63, 94, 0.14); color: #FDA4AF; }
+
+  .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .res-box {
+    background: rgba(10, 9, 8, 0.7); border: 1px solid rgba(255, 204, 0, 0.18);
+    border-radius: 13px; padding: 10px 12px;
+  }
+  .res-lbl { font-size: 11px; color: #A8A29E; font-weight: 600; }
+  .gold-val { font-size: 17px; color: #FFCC00; font-weight: 900; margin-top: 2px; }
+
+  .res-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13.5px; }
+  .res-row:last-child { border-bottom: none; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .tag {
+    background: linear-gradient(135deg, rgba(255,204,0,0.2), rgba(234,88,12,0.2));
+    border: 1px solid rgba(255,204,0,0.45); color: #FFCC00;
+    padding: 5px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 800;
+  }
+
+  .timer-ring {
+    width: 190px; height: 190px; border-radius: 50%; margin: 12px auto 16px;
+    border: 3px solid rgba(255, 204, 0, 0.25);
+    background: radial-gradient(circle, rgba(255,204,0,0.12), rgba(10,9,8,0.85));
+    box-shadow: 0 0 28px rgba(255, 204, 0, 0.18), inset 0 0 20px rgba(234, 88, 12, 0.15);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .timer-display { font-size: 44px; font-weight: 900; color: #FFCC00; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  .timer-sub { font-size: 10px; color: #A8A29E; font-weight: 700; text-transform: uppercase; margin-top: 2px; }
+
+  .pin-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .pin-btn {
+    padding: 12px 4px; border-radius: 11px; border: 1px solid rgba(255,204,0,0.28);
+    background: #141210; color: #FFFBEB; font-size: 15px; font-weight: 800; text-align: center;
+  }
+  .pin-btn.used { opacity: 0.28; text-decoration: line-through; border-color: rgba(255,255,255,0.08); }
+
+  .nav {
+    position: fixed; bottom: 10px; left: 12px; right: 12px; height: 64px;
+    background: rgba(16, 14, 13, 0.92); backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 204, 0, 0.32); border-radius: 20px;
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.7); z-index: 30;
+  }
+  .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #A8A29E; font-size: 11px; font-weight: 800; gap: 3px; border-radius: 16px; margin: 4px; }
+  .nav-item.active { color: #080706; background: linear-gradient(135deg, #FFCC00, #F59E0B); }
+
+  #easter {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 99;
+    align-items: center; justify-content: center; padding: 20px; text-align: center;
+  }
+  .easter-box {
+    background: linear-gradient(145deg, #1C1917, #0C0A09); border: 2px solid #FFCC00;
+    border-radius: 22px; padding: 26px; color: #FFCC00; font-size: 19px; font-weight: 900;
+    box-shadow: 0 0 35px rgba(255, 204, 0, 0.4);
+  }
+</style>
+<body>
+  <div class="bg-canvas">
+    <div class="bg-hex"></div>
+    <div class="bg-orb"></div>
+    <svg class="rust-gear" viewBox="0 0 100 100" fill="none" stroke="#FFCC00" stroke-width="4">
+      <circle cx="50" cy="50" r="24"/>
+      <circle cx="50" cy="50" r="38" stroke-dasharray="10 8"/>
+      <path d="M50 4V14M50 86V96M4 50H14M86 50H96M17 17L24 24M76 76L83 83M83 17L76 24M24 76L17 83" stroke-width="6"/>
+    </svg>
+  </div>
+
+  <div class="topbar">
+    <div class="brand" onclick="tapAvatar()">
+      <div class="avatar">pA</div>
+      <div>
+        <div class="b-title">proAi Rust Helper</div>
+        <div class="b-sub">RUST TACTICAL SUITE</div>
+      </div>
+    </div>
+    <div class="pill-badge">GOLD UI</div>
+  </div>
+
+  <div class="container">
+    <div class="page active" id="p-raid">
+      <div class="card">
+        <div class="stitle">💣 Выберите строения для рейда</div>
+        <div class="grid2">
+          <button class="target-btn" onclick="addTarget('Дерев. стена', 1, 2, 45, 3)">🪵 Дерев. стена<span>1 C4 · 45 разрыв.</span></button>
+          <button class="target-btn" onclick="addTarget('Каменная стена', 2, 4, 185, 10)">🪨 Каменная стена<span>2 C4 · 4 ракеты</span></button>
+          <button class="target-btn" onclick="addTarget('Железная стена', 4, 8, 400, 23)">🔩 Железная стена<span>4 C4 · 8 ракет</span></button>
+          <button class="target-btn" onclick="addTarget('МВК стена', 8, 15, 799, 46)">🛡️ МВК стена<span>8 C4 · 15 ракет</span></button>
+          <button class="target-btn" onclick="addTarget('Дерев. дверь', 1, 1, 18, 2)">🚪 Дерев. дверь<span>18 разрыв. · 2 сач.</span></button>
+          <button class="target-btn" onclick="addTarget('Железная дверь', 1, 2, 63, 4)">🔐 Железная дверь<span>1 C4 · 63 разрыв.</span></button>
+          <button class="target-btn" onclick="addTarget('Гаражная дверь', 2, 3, 150, 9)">🏗️ Гаражка<span>2 C4 · 3 ракеты</span></button>
+          <button class="target-btn" onclick="addTarget('МВК дверь', 3, 5, 250, 15)">🏦 МВК дверь<span>3 C4 · 5 ракет</span></button>
+        </div>
+        <div class="tag-list" id="raid-tags"></div>
+        <button class="btn warn" style="margin-top:11px;padding:10px;" onclick="clearRaid()">Очистить список целей</button>
+      </div>
+
+      <div class="card">
+        <div class="stitle">🔥 Необходимая взрывчатка</div>
+        <div class="res-grid">
+          <div class="res-box"><div class="res-lbl">C4 Заряды</div><div class="gold-val" id="r-c4">0 шт.</div></div>
+          <div class="res-box"><div class="res-lbl">Ракеты</div><div class="gold-val" id="r-rkt">0 шт.</div></div>
+          <div class="res-box"><div class="res-lbl">Разрывные 5.56</div><div class="gold-val" id="r-exp">0 патр.</div></div>
+          <div class="res-box"><div class="res-lbl">Сачели</div><div class="gold-val" id="r-sat">0 шт.</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="stitle">⛏️ Ресурсы на крафт (Ракеты)</div>
+        <div class="res-row"><span>Сера (Sulfur)</span><span class="gold-val" style="font-size:15px;" id="r-sulf">0</span></div>
+        <div class="res-row"><span>Уголь (Charcoal)</span><span class="gold-val" style="font-size:15px;" id="r-char">0</span></div>
+        <div class="res-row"><span>Фрагменты металла</span><span class="gold-val" style="font-size:15px;" id="r-met">0</span></div>
+      </div>
+    </div>
+
+    <div class="page" id="p-timer">
+      <div class="card">
+        <div class="stitle">⏱️ Таймеры событий и переработки</div>
+        <div class="timer-ring">
+          <div class="timer-display" id="t-disp">05:00</div>
+          <div class="timer-sub">ОСТАЛОСЬ ВРЕМЕНИ</div>
+        </div>
+        <div class="grid2" style="margin-bottom:12px;">
+          <button class="btn gold" onclick="startTimer()">▶ Старт</button>
+          <button class="btn warn" onclick="stopTimer()">⏸ Пауза</button>
+        </div>
+        <div class="stitle" style="margin-top:10px;">Пресеты Rust в 1 тап:</div>
+        <div class="grid2">
+          <button class="btn" onclick="setTimer(300)">♻️ Переработка (5:00)</button>
+          <button class="btn" onclick="setTimer(900)">🚁 Крейт Чинука (15:00)</button>
+          <button class="btn" onclick="setTimer(1800)">🚢 Грузовой (30:00)</button>
+          <button class="btn" onclick="setTimer(60)">⚡ Тест (1:00)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="p-codes">
+      <div class="card">
+        <div class="stitle">🎲 Генератор случайного PIN-кода</div>
+        <div class="timer-display" id="gen-pin" style="font-size:40px;text-align:center;margin:8px 0 12px;">7394</div>
+        <button class="btn gold" onclick="genRandomPin()">Сгенерировать новый PIN</button>
+      </div>
+
+      <div class="card">
+        <div class="stitle">🔐 Топ-20 частых кодов (нажми чтобы вычеркнуть)</div>
+        <div class="pin-grid" id="pin-list"></div>
+        <button class="btn" style="margin-top:12px;" onclick="resetPins()">Сбросить отметки</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <div class="nav-item active" onclick="switchTab('raid', this)">💣<span>Рейд</span></div>
+    <div class="nav-item" onclick="switchTab('timer', this)">⏱️<span>Таймеры</span></div>
+    <div class="nav-item" onclick="switchTab('codes', this)">🔐<span>Замки</span></div>
+  </div>
+
+  <div id="easter" onclick="this.style.display='none'">
+    <div class="easter-box">🐷 СЕКРЕТНЫЙ РЕЖИМ 🐷<br><br>МАХЫМ СВИН И ВАНЯ ТОЖЕ!</div>
+  </div>
+<script>
+  let raidItems = [];
+  function addTarget(name, c4, rkt, exp, sat) {
+    raidItems.push({ name, c4, rkt, exp, sat });
+    renderRaid();
+    if (navigator.vibrate) navigator.vibrate(25);
+  }
+  function clearRaid() { raidItems = []; renderRaid(); }
+  function renderRaid() {
+    let c4 = 0, rkt = 0, exp = 0, sat = 0;
+    const counts = {};
+    raidItems.forEach(i => {
+      c4 += i.c4; rkt += i.rkt; exp += i.exp; sat += i.sat;
+      counts[i.name] = (counts[i.name] || 0) + 1;
+    });
+    document.getElementById('r-c4').textContent = c4 + ' шт.';
+    document.getElementById('r-rkt').textContent = rkt + ' шт.';
+    document.getElementById('r-exp').textContent = exp + ' патр.';
+    document.getElementById('r-sat').textContent = sat + ' шт.';
+
+    document.getElementById('r-sulf').textContent = (rkt * 1400).toLocaleString('ru-RU');
+    document.getElementById('r-char').textContent = (rkt * 1950).toLocaleString('ru-RU');
+    document.getElementById('r-met').textContent = (rkt * 100).toLocaleString('ru-RU');
+
+    const box = document.getElementById('raid-tags');
+    box.innerHTML = Object.entries(counts).map(([k, v]) => `<span class="tag">${k} ×${v}</span>`).join('');
+  }
+
+  let tSec = 300, tInt = null;
+  function updateTimerUI() {
+    const m = String(Math.floor(tSec / 60)).padStart(2, '0');
+    const s = String(tSec % 60).padStart(2, '0');
+    document.getElementById('t-disp').textContent = m + ':' + s;
+  }
+  function setTimer(sec) { stopTimer(); tSec = sec; updateTimerUI(); }
+  function startTimer() {
+    if (tInt) return;
+    tInt = setInterval(() => {
+      if (tSec > 0) { tSec--; updateTimerUI(); }
+      else {
+        stopTimer();
+        if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 600]);
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          osc.frequency.value = 880; osc.connect(ctx.destination);
+          osc.start(); setTimeout(() => osc.stop(), 700);
+        } catch(e) {}
+      }
+    }, 1000);
+  }
+  function stopTimer() { clearInterval(tInt); tInt = null; }
+
+  const topPins = ['1234','0000','1111','2222','3333','4444','5555','6666','7777','8888','9999','6969','1337','2580','0852','1488','4321','2024','2025','2026'];
+  function renderPins() {
+    document.getElementById('pin-list').innerHTML = topPins.map(p =>
+      `<div class="pin-btn" onclick="this.classList.toggle('used')">${p}</div>`
+    ).join('');
+  }
+  function resetPins() { renderPins(); }
+  function genRandomPin() {
+    const pin = String(Math.floor(1000 + Math.random() * 9000));
+    document.getElementById('gen-pin').textContent = pin;
+  }
+
+  function switchTab(id, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('p-' + id).classList.add('active');
+    el.classList.add('active');
+  }
+
+  let taps = 0;
+  function tapAvatar() {
+    taps++;
+    if (taps >= 5) {
+      taps = 0;
+      document.getElementById('easter').style.display = 'flex';
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+  }
+  renderPins();
+</script>
+</body>
+</html>
 
